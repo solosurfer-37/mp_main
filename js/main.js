@@ -187,20 +187,120 @@ document.querySelectorAll('.orbit-links > li').forEach(li => {
 
 
 // industry track 
-    const industryTrack = document.getElementById('mp-industryTrack');
-const industryPrev  = document.getElementById('mp-industryPrev');
-const industryNext  = document.getElementById('mp-industryNext');
+//     const industryTrack = document.getElementById('mp-industryTrack');
+// const industryPrev  = document.getElementById('mp-industryPrev');
+// const industryNext  = document.getElementById('mp-industryNext');
 
-function industryScrollAmount(){
-  const card = industryTrack.querySelector('.mp-industry-card');
-  return card ? card.offsetWidth + 24 : 300;
-}
-industryPrev.addEventListener('click', () => {
-  industryTrack.scrollBy({ left: -industryScrollAmount(), behavior: 'smooth' });
-});
-industryNext.addEventListener('click', () => {
-  industryTrack.scrollBy({ left: industryScrollAmount(), behavior: 'smooth' });
-});
+// function industryScrollAmount(){
+//   const card = industryTrack.querySelector('.mp-industry-card');
+//   return card ? card.offsetWidth + 24 : 300;
+// }
+// industryPrev.addEventListener('click', () => {
+//   industryTrack.scrollBy({ left: -industryScrollAmount(), behavior: 'smooth' });
+// });
+// industryNext.addEventListener('click', () => {
+//   industryTrack.scrollBy({ left: industryScrollAmount(), behavior: 'smooth' });
+// });
+
+// Industries: infinite autoplay + buttons + dots
+(() => {
+  const track = document.getElementById('mp-industryTrack');
+  if (!track) return;
+  const prev = document.getElementById('mp-industryPrev');
+  const next = document.getElementById('mp-industryNext');
+  const dotsBox = document.querySelector('.mp-industry-dots');
+
+  const DURATION = 1000; // slide transition (ms)
+  const DELAY = 3500;    // autoplay gap (ms)
+
+  // loop ke liye dono side copies
+  const cards = [...track.children];
+  const n = cards.length;
+  const copy = card => {
+    const c = card.cloneNode(true);
+    c.setAttribute('aria-hidden', 'true');
+    c.querySelectorAll('a').forEach(a => a.tabIndex = -1);
+    return c;
+  };
+  track.prepend(...cards.map(copy));
+  track.append(...cards.map(copy));
+
+  const step = () => cards[0].offsetWidth + 24;
+  const current = () => Math.round(track.scrollLeft / step());
+  const activeIndex = () => current() % n;
+
+  // chupke se beech wale (original) set pe wapas
+  function normalize() {
+    const set = step() * n;
+    if (track.scrollLeft < set - step() / 2) track.scrollLeft += set;
+    else if (track.scrollLeft >= 2 * set - step() / 2) track.scrollLeft -= set;
+  }
+
+  let raf;
+  function glide(to) {
+    cancelAnimationFrame(raf);
+    const from = track.scrollLeft, start = performance.now();
+    raf = requestAnimationFrame(function frame(now) {
+      const t = Math.min(Math.max(now - start, 0) / DURATION, 1);
+      const ease = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      track.scrollLeft = from + (to - from) * ease;
+      if (t < 1) raf = requestAnimationFrame(frame);
+    });
+  }
+  function move(dir) {
+    normalize();
+    glide((current() + dir) * step());
+  }
+
+  let timer, settle, index = 0;
+  const stop = () => clearInterval(timer);
+  const restart = () => {
+    stop();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    timer = setInterval(() => { if (!document.hidden) move(1); }, DELAY);
+  };
+
+  const dots = cards.map((_, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+    dot.addEventListener('click', () => {
+      normalize();
+      glide((n + i) * step());
+      restart();
+    });
+    return dot;
+  });
+  dotsBox?.replaceChildren(...dots);
+  const paint = () =>
+    dots.forEach((d, i) => d.classList.toggle('is-active', i === activeIndex()));
+
+  prev?.addEventListener('click', () => { move(-1); restart(); });
+  next?.addEventListener('click', () => { move(1); restart(); });
+
+  track.addEventListener('scroll', () => {
+    index = activeIndex();
+    paint();
+    clearTimeout(settle);
+    settle = setTimeout(normalize, 150);
+  }, { passive: true });
+
+  // mouse ya finger ho to ruk jao
+  track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') stop(); });
+  track.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') restart(); });
+  track.addEventListener('touchstart', () => { stop(); cancelAnimationFrame(raf); }, { passive: true });
+  track.addEventListener('touchend', restart, { passive: true });
+  track.addEventListener('touchcancel', restart, { passive: true });
+
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(raf);
+    track.scrollLeft = (n + index) * step();
+  });
+
+  track.scrollLeft = n * step();
+  paint();
+  restart();
+})();
 
 
 //about us reveal 
