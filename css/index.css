@@ -942,3 +942,8 @@ a{ color:inherit; }
   transition:border-color .25s ease, color .25s ease;
 }
 .mp-slider-nav button:hover{ border-color:var(--orange); color:var(--orange); }
+
+@media (min-width:881px){
+  .mp-slider-section .mp-slider-nav,
+  .mp-industries-section .mp-industry-nav{ justify-content:center; }
+}
