@@ -947,3 +947,9 @@ a{ color:inherit; }
   .mp-slider-section .mp-slider-nav,
   .mp-industries-section .mp-industry-nav{ justify-content:center; }
 }
+
+#mp-industryTrack{ scroll-snap-type:none; }
+
+.mp-product-swiper .swiper-wrapper{
+  transition-timing-function: cubic-bezier(.65,0,.35,1);
+}
